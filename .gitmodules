@@ -1,0 +1,12 @@
+[submodule "train_chessgpt"]
+	path = train_chessgpt
+	url = git@github.com:j-d0g/train_chessgpt.git
+[submodule "chess_gpt_eval"]
+	path = chess_gpt_eval
+	url = git@github.com:j-d0g/chess_gpt_eval.git
+[submodule "chess_llm_interpretability"]
+	path = chess_llm_interpretability
+	url = git@github.com:j-d0g/chess_llm_interpretability.git
+[submodule "chess_gpt_arena"]
+	path = chess_gpt_arena
+	url = git@github.com:j-d0g/chess_gpt_arena.git
