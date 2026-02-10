@@ -1,6 +1,7 @@
 # ChessGPT
 
-**A full-stack ML research project exploring pre-training, post-training, and interpretability of large language models on chess game data.**
+**A full-stack ML research project exploring pre-training, post-training, and interpretability of large language models on chess game data.
+This repository also includes an arena for gameplay against frontier models such as Grok, Claude, GPT, Gemini and Mistral via API.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
