@@ -67,10 +67,10 @@ Promote into a sprint once everything is green.
 
 ## Sprint 2 additions (surfaced by the TDD wave — characterized by tests)
 
-### TB-EVAL-1 · chess_gpt_eval · `_score_to_centipawns` crashes on a real Stockfish engine ⚠️
-- **Type:** bug · **Risk:** high · **Phase-4 prerequisite for B-08**
-- **Observation:** in `analyze_game`, `_score_to_centipawns` receives a `chess.engine.PovScore` (not an int) → latent crash the moment a real engine is attached. Mocks hid it.
-- **Proposed:** call `.white().score(mate_score=...)` / handle PovScore before un-skipping the real-engine test.
+### TB-EVAL-1 · chess_gpt_eval · `_score_to_centipawns` crashes on a real Stockfish engine — ✅ FIXED (Sprint 3)
+- **Type:** bug · **Risk:** high · **was Phase-4 prerequisite for B-08**
+- **Observation:** in `analyze_game`, `_score_to_centipawns` received a `chess.engine.PovScore` (no `.mate()`/`.score()`) → AttributeError the moment a real engine was attached. Mocked-engine tests hid it.
+- **Fix:** normalize `PovScore → .white()` before the accessors. Covered by PovScore regression unit tests + real-engine integration tests.
 
 ### TB-API-1 · chess_gpt_arena/api · AnthropicEngine silently returns a fallback legal move
 - **Type:** bug-risk · **Risk:** med

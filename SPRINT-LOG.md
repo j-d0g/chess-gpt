@@ -69,3 +69,21 @@ evidence (test output), new blockers/backlog items, and what's next.
 **New backlog:** TB-EVAL-1 (high — PovScore crash on real engine, blocks B-08), TB-API-1/2, + cleanups.
 
 **Next:** Phase 4 — blocker-resolution wave. (1) install Stockfish + fix TB-EVAL-1 → un-mock B-08/B-15; (2) check HF repo visibility → if public, download small artifacts to resolve B-14/B-12 with real e2e; (3) surface secret-gated blockers (B-16, B-20-if-private) to owner.
+
+---
+
+## Sprint 3 — Blocker-resolution wave: Stockfish + HF research (2026-06-23)
+
+**Goal:** resolve every blocker that can be resolved locally without owner secrets; research the rest.
+
+**Done (orchestrator, inline — surgical bug-fix needing careful verification):**
+- **Researched HF visibility:** `adamkarvonen/chess_games` fully public; `jd0g/chess-gpt` is `gated: auto` → anonymous download returns **401 GatedRepo** (smallest ckpt 308 MB). ⇒ B-14/B-12 real resolution genuinely needs the owner's HF_TOKEN; cannot self-resolve.
+- **Installed Stockfish 18** (`/opt/homebrew/bin/stockfish`).
+- **Fixed TB-EVAL-1** (high-risk): `_score_to_centipawns` crashed `AttributeError` on a real engine because `engine.analyse()` returns `PovScore` (no `.mate()`/`.score()`) — proven empirically with the real engine. Normalize `PovScore → .white()`. Added 3 PovScore regression unit tests + 2 real-engine integration tests. (api's engine already handled `.relative` correctly — no bug.)
+- **B-08 + B-15 → RESOLVED** against the real engine. eval 55→60✓; api 65✓/1skip → 66✓/0skip.
+
+**Verified (orchestrator re-run):** eval 60✓/1s, api 66✓/0s → project total **243 passing, 6 skipped, 0 failing.**
+
+**Remaining blockers are ALL owner-gated** (HF_TOKEN for B-14/B-12/B-20; frontier API keys for B-16) or out-of-scope-by-design (full 6GB training data B-02, GPT-2 transfer B-03). These are correctly mocked/skipped with recipes.
+
+**Next:** await owner secrets to flip B-12/B-14/B-16 from MOCKED→real. Otherwise the sweep is complete: every component is runnable and verified by tests. Future sprint: promote BACKLOG opportunistic refactors.

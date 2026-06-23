@@ -4,20 +4,24 @@ Atomic, independently-resolvable blockers. Workflow agents consume this in batch
 
 **Status:** `OPEN` · `MOCKED` (test covers path, real dep unmet) · `RESOLVED` · `WONTFIX`
 
-## Status ledger (after Sprint 2 — TDD wave)
+## Status ledger (after Sprint 3 — Stockfish resolution wave)
 
 | Status | Blockers |
 |--------|----------|
-| **RESOLVED** (real fix persisted + verified) | B-01, B-04, B-05, B-06, B-10, B-11, B-13, B-17, B-18, B-19 |
-| **MOCKED** (mock/skip in tests; real dep unmet) | B-02, B-03, B-07, B-08, B-09, B-12, B-14, B-15, B-16 |
-| **OPEN** | B-20 |
+| **RESOLVED** (real fix persisted + verified) | B-01, B-04, B-05, B-06, B-08, B-10, B-11, B-13, B-15, B-17, B-18, B-19 |
+| **MOCKED — synthetic is the correct verification** (no real-dep gap) | B-02, B-07, B-09 |
+| **MOCKED — needs owner secret to go real** | B-12, B-14, B-16 |
+| **MOCKED — low priority** | B-03 |
+| **OPEN — owner action required** | B-20 |
 
-**Test baseline (independently re-verified):** api 65✓/1s · web 58✓ (+build) · eval 55✓/1s · interp 27✓/5s · train 32✓/1s → **237 passing, 8 skipped, 0 failing.**
+**Test baseline (independently re-verified):** api 66✓/0s · web 58✓ (+build) · eval 60✓/1s · interp 27✓/5s · train 32✓/1s → **243 passing, 6 skipped, 0 failing.**
 
-Phase-4 (blocker-resolution) targets, in priority order:
-1. **Local, no secrets:** B-08 + B-15 (install Stockfish → real engine tests) — *requires fixing eval bug TB-EVAL-1 first (PovScore crash on real engine)*.
-2. **Network, if HF repos public:** B-14 (small nanoGPT checkpoint → real e2e move), B-12 (interp model/data/probes → un-skip 5 tests).
-3. **Needs owner secrets (cannot self-resolve):** B-16 (frontier API keys), B-20 (HF_TOKEN if repos private).
+**Sprint 3 done:** installed Stockfish 18 (`/opt/homebrew/bin/stockfish`); fixed TB-EVAL-1 (PovScore crash); B-08 + B-15 now verified against the REAL engine.
+
+**Remaining = owner-gated only (cannot self-resolve):**
+- **B-20 / B-14 / B-12** — `jd0g/chess-gpt` is `gated: auto`; anonymous download → `401 GatedRepo` (smallest ckpt is 308 MB). Needs your **HF_TOKEN** to fetch real checkpoints/probes for real-engine nanoGPT (B-14) and to un-skip the 5 interp artifact tests (B-12).
+- **B-16** — frontier engine live calls need your **OPENAI/ANTHROPIC/GOOGLE/DEEPSEEK keys**.
+- B-02 (full training data, ~6GB) + B-03 (GPT-2 transfer) + B-07/B-09 — synthetic/mocked is the correct verification; real artifacts are out of scope for "runnable + tested".
 
 ---
 
@@ -38,14 +42,11 @@ Phase-4 (blocker-resolution) targets, in priority order:
 
 ## MOCKED — real dependency still unmet
 
-### B-08 · chess_gpt_eval · Stockfish binary absent
-- **Mock in place:** engine calls patched; real-binary test skipped.
-- **Resolution recipe:** `brew install stockfish`; set `STOCKFISH_PATH` if not on PATH; replace skip with a real-engine test. **NOTE:** fix `TB-EVAL-1` (BACKLOG) first — `_score_to_centipawns` receives a `PovScore` and will crash on a real engine.
-- **Verification:** real-engine analysis test passes (un-skipped).
+### B-08 · chess_gpt_eval · Stockfish binary — ✅ RESOLVED (Sprint 3)
+- Installed Stockfish 18. Fixed `_score_to_centipawns` PovScore crash (TB-EVAL-1). Added real-engine integration tests (`TestRealEngineIntegration`) — analyze_game runs against the real binary. eval: 60✓/1s.
 
-### B-15 · chess_gpt_arena/api · Stockfish binary absent
-- **Mock in place:** engine mocked; `initialize()` test skipif(no binary).
-- **Resolution recipe:** `brew install stockfish`; un-skip the binary test; assert `/api/eval` returns a real centipawn/mate score.
+### B-15 · chess_gpt_arena/api · Stockfish binary — ✅ RESOLVED (Sprint 3)
+- api's `stockfish_engine.py` already normalized via `.relative` (no bug). With the binary installed, `test_stockfish_initialize_with_real_binary` now runs and passes. api: 66✓/0 skipped.
 
 ### B-14 · chess_gpt_arena/api · NanoGPT checkpoint (.pt) absent
 - **Mock in place:** model load stubbed; deterministic legal move returned.
