@@ -4,24 +4,28 @@ Atomic, independently-resolvable blockers. Workflow agents consume this in batch
 
 **Status:** `OPEN` · `MOCKED` (test covers path, real dep unmet) · `RESOLVED` · `WONTFIX`
 
-## Status ledger (after Sprint 3 — Stockfish resolution wave)
+## Status ledger (after Sprint 6 — public-artifact unblock + e2e wave)
 
 | Status | Blockers |
 |--------|----------|
-| **RESOLVED** (real fix persisted + verified) | B-01, B-04, B-05, B-06, B-08, B-10, B-11, B-13, B-15, B-17, B-18, B-19 |
-| **MOCKED — synthetic is the correct verification** (no real-dep gap) | B-02, B-07, B-09 |
-| **MOCKED — needs owner secret to go real** | B-12, B-14, B-16 |
+| **RESOLVED** (real fix persisted + verified) | B-01, B-04, B-05, B-06, B-08, B-10, B-11, B-13, B-14, B-15, B-17, B-18, B-19 |
+| **MOCKED — synthetic is the correct verification** | B-02, B-07, B-09 |
+| **PARTIAL — real artifacts public + downloaded; exact-accuracy reproduction tests still skip** | B-12 |
+| **MOCKED — needs owner secret to go real** | B-16 |
 | **MOCKED — low priority** | B-03 |
-| **OPEN — owner action required** | B-20 |
+| **NARROWED — owner action only for the eval-data CSVs** | B-20 |
 
-**Test baseline (independently re-verified, after Sprint 4 hardening):** api 68✓/0s · web 65✓ (+build) · eval 60✓/1s · interp 29✓/5s · train 38✓/1s → **260 passing, 6 skipped, 0 failing.**
+**Test baseline (independently re-verified):** api 73✓/0s · web 65✓ unit + **4✓ e2e** (+build) · eval 60✓/1s · interp 31✓/5s · train 38✓/1s → **271 passing, 7 skipped, 0 failing.**
 
-**Sprint 3 done:** installed Stockfish 18 (`/opt/homebrew/bin/stockfish`); fixed TB-EVAL-1 (PovScore crash); B-08 + B-15 now verified against the REAL engine.
+**Sprint 5-6 unblocks (no owner secret — sourced from PUBLIC `adamkarvonen/*`, the upstream of this fork):**
+- **B-14 RESOLVED** — api nanoGPT engine plays real legal chess. `jd0g/chess-gpt` is gated, but `adamkarvonen/chess_llms` ships a public, compatible 8-layer nanoGPT checkpoint. Added a `_orig_mod.` prefix-strip (compiled-checkpoint load fix) + a temperature=0 greedy fix; `tests/test_nanogpt_real.py` passes against the real checkpoint.
+- **B-12 PARTIAL** — interp model is public, downloads+converts via `model_setup.py` (verified), and `tests/test_real_model_inference.py` confirms the real model plays legal chess. The 5 probe tests still skip: they assert EXACT per-layer accuracies (0.745…0.981 ±0.03) needing Adam's exact data slice + GPU-scale training + unpublished probes — a reproduction sprint, not a correctness gap (BACKLOG T-09).
+- Playwright e2e added (real Stockfish round-trip; robust to Docker squatting :8000).
 
-**Remaining = owner-gated only (cannot self-resolve):**
-- **B-20 / B-14 / B-12** — `jd0g/chess-gpt` is `gated: auto`; anonymous download → `401 GatedRepo` (smallest ckpt is 308 MB). Needs your **HF_TOKEN** to fetch real checkpoints/probes for real-engine nanoGPT (B-14) and to un-skip the 5 interp artifact tests (B-12).
-- **B-16** — frontier engine live calls need your **OPENAI/ANTHROPIC/GOOGLE/DEEPSEEK keys**.
-- B-02 (full training data, ~6GB) + B-03 (GPT-2 transfer) + B-07/B-09 — synthetic/mocked is the correct verification; real artifacts are out of scope for "runnable + tested".
+**Remaining genuinely owner-gated:**
+- **B-16** — frontier engine live calls need your **OPENAI/ANTHROPIC/GOOGLE/DEEPSEEK keys** (HF password wall blocked browser token retrieval; same wall applies to provider dashboards).
+- **B-20** — only the eval *data CSVs* are gated; public equivalent downloaded to `data/lichess_sample.csv`, but exact-accuracy reproduction needs Adam's exact slice.
+- B-02 (full 6GB training data) + B-03 (GPT-2 transfer) — out of scope by design.
 
 ---
 

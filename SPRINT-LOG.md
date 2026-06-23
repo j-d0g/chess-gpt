@@ -122,3 +122,18 @@ evidence (test output), new blockers/backlog items, and what's next.
 **Verified:** web unit 65✓ (vitest) + **4 e2e ✓** (playwright). Project total now **264 passing + 6 skipped, 0 failing** (260 unit/integration + 4 e2e).
 
 **Next:** flip B-12/B-14/B-16 once you provide the HF token / API keys (or confirm identity in the open tab). Otherwise the autonomous scope is complete.
+
+---
+
+## Sprint 6 — Public-artifact unblock (no owner secret needed) (2026-06-23)
+
+**Insight:** this project forks Adam Karvonen's chess work, whose models/data are **public+ungated** on `adamkarvonen/*` — so the HF password wall on the owner's gated `jd0g/*` repos can be bypassed entirely for verification.
+
+**Done (orchestrator, inline):**
+- **B-14 RESOLVED (api real nanoGPT):** confirmed `adamkarvonen/chess_llms` public; downloaded the 8-layer nanoGPT checkpoint; it loads into the api GPT class with 0 missing/unexpected keys after stripping the `_orig_mod.` (torch.compile) prefix. Applied two surgical engine fixes — prefix-strip on load + temperature=0 greedy decode (was dividing by zero → inf/nan crash). New `tests/test_nanogpt_real.py`: temp=0 regression (always runs) + real-checkpoint legal-move integration (startpos→e4, 1.e4 e5 2.Nf3→Nc6). api 68→73✓.
+- **B-12 PARTIAL (interp real model):** ran `model_setup.py` → downloaded+converted the public 8-layer model to tf_lens format (verified outputs match). New `tests/test_real_model_inference.py`: the real model plays legal chess (≥80% legal-move rate over real game prefixes) + valid output distribution. interp 29→31✓. The 5 probe-reproduction tests stay skipped (exact ±0.03 accuracies need Adam's exact data slice + GPU + unpublished probes).
+- **Robust e2e:** discovered Docker squats `*:8000` on this machine; reworked the Playwright e2e to run the backend on :8124 and point the app via `VITE_API_BASE_URL` (CORS open). 4/4 e2e green.
+
+**Verified (orchestrator re-run):** api 73✓ · web 65 unit + 4 e2e ✓ (+build) · eval 60✓/1s · interp 31✓/5s · train 38✓/1s → **271 passing, 7 skipped, 0 failing.** All artifacts (200MB+ models, 108MB data, 98MB checkpoint) gitignored — none committed.
+
+**Genuinely owner-gated remainder:** B-16 (frontier API keys), B-20 (exact eval-data slice for paper-reproduction). Browser token retrieval blocked by HF's password re-confirmation (hard safety boundary).

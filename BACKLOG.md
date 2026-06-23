@@ -16,6 +16,7 @@ plus api dead-`replicate` removal + DeepSeek dedup, interp bare-except + lazy im
 - **TB-API-3 · api · OpenAI dead-code latent bug** — `OpenAIEngine._extract_move_and_thoughts_o1/_json` call `self._extract_and_validate_move` (no such method → `AttributeError`). Currently dead (not called from `get_move`), harmless at runtime; fix or delete in a follow-up. Risk: low.
 - **web · ChessAPIServer.ts** is live (used by CommentaryBox), but likely has partially-dead exports — investigate. Risk: low.
 - **TB-WEB-1 · web · engine dropdown z-index overlap** — the EngineSelector dropdown menu renders behind/overlapping the right-panel tab nav (`.tab` intercepts pointer events over the options). Real clicks on lower options can be blocked; the e2e works around it via `dispatchEvent('click')`. Fix: raise the dropdown menu's z-index / portal it. Risk: low (cosmetic + minor UX).
+- **TB-NANOGPT-1 · api · ✅ FIXED (Sprint 6)** — `GPT.generate` divided logits by `temperature` unconditionally → `temperature=0` (a valid deterministic request) produced inf/nan and crashed `torch.multinomial`. Now greedy-decodes (argmax) at 0. Also added the `_orig_mod.` prefix-strip so torch.compile-saved checkpoints load.
 
 **Still deferred — each needs a dedicated "characterization-tests-first" sprint** (refactoring untested code blind risks "as originally intended"): T-02, T-04, T-05, T-06, T-08, T-10 (main.py split), gemini prompt/parse consolidation.
 
