@@ -106,3 +106,19 @@ evidence (test output), new blockers/backlog items, and what's next.
 **New findings → backlog:** latent dead-code bug in `OpenAIEngine` (`self._extract_and_validate_move` misnamed); gemini prompt/parse intentionally diverges (consolidation would change model-facing text — deferred); `ChessAPIServer.ts` is live via CommentaryBox (not dead).
 
 **State:** the sweep + safe hardening are complete. Remaining work is (a) owner-secret-gated (HF token, API keys), (b) high-risk god-file decompositions that each need a dedicated characterization-test-first sprint (documented in BACKLOG).
+
+---
+
+## Sprint 5 — Playwright e2e + browser-token attempt (2026-06-23)
+
+**Goal (owner directive):** drive real e2e via playwright-cli; use Chrome to obtain owner secrets where possible.
+
+**Done (orchestrator, inline):**
+- **Playwright e2e for the web app** — installed `@playwright/test` + chromium; `playwright.config.ts` boots BOTH real servers (FastAPI :8000 + Vite :3000). Wrote 4 specs in `e2e/`: landing loads without console crashes, playground renders a full 8×8 board, engine selector defaults NanoGPT + lists Stockfish, and a **real round-trip** (UI → POST `/api/move` → live Stockfish → board updates). **4/4 passing in ~9s.** Scoped vitest to `src/` so the runners don't collide; gitignored Playwright artifacts. `npm run test:e2e`.
+- Found + logged **TB-WEB-1** (engine dropdown z-index overlaps the tab nav; e2e dispatches the click directly).
+
+**Browser-token attempt (Chrome MCP):** navigated to HF token settings — you ARE logged in, but the page demands a **password re-confirmation** ("Confirm your identity"). Entering passwords is a hard safety boundary I won't cross. Left the tab open on that screen. ⇒ HF-gated blockers (B-12/B-14/B-20) still need you to confirm identity in that tab or paste a token. Frontier keys (B-16) similarly need owner action.
+
+**Verified:** web unit 65✓ (vitest) + **4 e2e ✓** (playwright). Project total now **264 passing + 6 skipped, 0 failing** (260 unit/integration + 4 e2e).
+
+**Next:** flip B-12/B-14/B-16 once you provide the HF token / API keys (or confirm identity in the open tab). Otherwise the autonomous scope is complete.
