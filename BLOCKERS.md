@@ -3,108 +3,77 @@
 Atomic, independently-resolvable blockers. Workflow agents consume this in batches.
 
 **Status:** `OPEN` · `MOCKED` (test covers path, real dep unmet) · `RESOLVED` · `WONTFIX`
-**Class:** `dep-pin` (persist a working pin) · `code-fix` (surgical) · `artifact` (model/data download) · `secret` (user key) · `binary` (install) · `tests`
+
+## Status ledger (after Sprint 2 — TDD wave)
+
+| Status | Blockers |
+|--------|----------|
+| **RESOLVED** (real fix persisted + verified) | B-01, B-04, B-05, B-06, B-10, B-11, B-13, B-17, B-18, B-19 |
+| **MOCKED** (mock/skip in tests; real dep unmet) | B-02, B-03, B-07, B-08, B-09, B-12, B-14, B-15, B-16 |
+| **OPEN** | B-20 |
+
+**Test baseline (independently re-verified):** api 65✓/1s · web 58✓ (+build) · eval 55✓/1s · interp 27✓/5s · train 32✓/1s → **237 passing, 8 skipped, 0 failing.**
+
+Phase-4 (blocker-resolution) targets, in priority order:
+1. **Local, no secrets:** B-08 + B-15 (install Stockfish → real engine tests) — *requires fixing eval bug TB-EVAL-1 first (PovScore crash on real engine)*.
+2. **Network, if HF repos public:** B-14 (small nanoGPT checkpoint → real e2e move), B-12 (interp model/data/probes → un-skip 5 tests).
+3. **Needs owner secrets (cannot self-resolve):** B-16 (frontier API keys), B-20 (HF_TOKEN if repos private).
 
 ---
 
-## Dependency-pin blockers (fixes proven in-venv during recon — must be persisted to be reproducible)
+## RESOLVED
 
-### B-01 · train_chessgpt · numpy 2.x ABI-incompatible with torch 2.1.0
-- **Status:** RESOLVED (in venv) — needs persist · **Class:** dep-pin
-- **Why blocked:** uv resolved numpy 2.4.6; `torch.from_numpy` (train.py:127 `get_batch`, every step) crashes with "_ARRAY_API not found".
-- **Resolution recipe:** pin `numpy<2` (1.26.4). Repo has no requirements.txt → create one (deps from Dockerfile) or a `constraints.txt`. Persist + reinstall to verify.
-- **Verification:** `.venv/bin/python -c "import torch,numpy; torch.from_numpy(numpy.zeros(4)).sum()"`
-
-### B-10 · chess_llm_interpretability · transformers unpinned → 5.x breaks transformer_lens
-- **Status:** RESOLVED (in venv) — needs persist · **Class:** dep-pin
-- **Why blocked:** requirements.txt omits a `transformers` pin; default resolves 5.x → transformer_lens import fails (missing `TRANSFORMERS_CACHE`).
-- **Resolution recipe:** add `transformers==4.39.3` to requirements.txt; reinstall.
-- **Verification:** `.venv/bin/python -c "import transformer_lens"`
-
-### B-11 · chess_llm_interpretability · setuptools 82.x removes pkg_resources → wandb import fails
-- **Status:** RESOLVED (in venv) — needs persist · **Class:** dep-pin
-- **Resolution recipe:** add `setuptools<81` to requirements.txt; reinstall.
-- **Verification:** `.venv/bin/python -c "import wandb"`
-
-### B-13 · chess_gpt_arena/api · starlette 0.27.0 + httpx 0.28.x break FastAPI TestClient
-- **Status:** RESOLVED (in venv) — needs persist · **Class:** dep-pin
-- **Why blocked:** starlette 0.27 TestClient calls `httpx.Client(app=...)`; httpx 0.28 removed `app=` → `TypeError`. Blocks ALL integration tests.
-- **Resolution recipe:** add `httpx==0.27.2` to requirements.txt; reinstall.
-- **Verification:** `TestClient(app).get("/api/health").status_code == 200`
+- **B-01** train · numpy<2 pinned (torch 2.1 ABI) — persisted, verified.
+- **B-04** train · config dataset-name drift fixed (`train_chess_mac.py`).
+- **B-05** eval · `psutil` added to requirements — `mass_stockfish_processor` imports.
+- **B-06** eval · zero-tests → 55 tests added.
+- **B-10** interp · `transformers==4.39.3` pinned — transformer_lens imports.
+- **B-11** interp · `setuptools<81` pinned — wandb imports.
+- **B-13** api · `httpx==0.27.2` pinned — FastAPI TestClient works.
+- **B-17** web · vitest + testing-library harness added.
+- **B-18** web · dead CRA files deleted; `npm run build` passes.
+- **B-19** api · NanoGPTEngine `available` property fixed — accurate engine reporting.
 
 ---
 
-## Code-fix blockers (surgical, do during the TDD wave)
+## MOCKED — real dependency still unmet
 
-### B-04 · train_chessgpt · config/script drift
-- **Status:** OPEN · **Class:** code-fix
-- **Why blocked:** `config/train_chess_mac.py` sets `dataset='lichess_hf_dataset'` but the real dir is `data/hf_dataset_lichess` → FileNotFoundError. `run_docker.sh` references nonexistent `config/train_stockfish.py` and a wrong upload path.
-- **Resolution recipe:** fix the dataset name in the mac config (or rename dir); fix run_docker.sh refs. Keep behavior otherwise identical.
+### B-08 · chess_gpt_eval · Stockfish binary absent
+- **Mock in place:** engine calls patched; real-binary test skipped.
+- **Resolution recipe:** `brew install stockfish`; set `STOCKFISH_PATH` if not on PATH; replace skip with a real-engine test. **NOTE:** fix `TB-EVAL-1` (BACKLOG) first — `_score_to_centipawns` receives a `PovScore` and will crash on a real engine.
+- **Verification:** real-engine analysis test passes (un-skipped).
 
-### B-05 · chess_gpt_eval · psutil missing from requirements.txt
-- **Status:** OPEN · **Class:** code-fix
-- **Why blocked:** `src/analysis/mass_stockfish_processor.py` imports psutil; not in requirements → ImportError.
-- **Resolution recipe:** add `psutil` to requirements.txt; reinstall.
-
-### B-18 · chess_gpt_arena/web · tsc / `npm run build` fail on orphaned CRA files
-- **Status:** OPEN · **Class:** code-fix
-- **Why blocked:** 7 TS errors confined to dead CRA-era files NOT in the live graph (`src/index.tsx`, `src/components/App.tsx`, `src/components/Board.tsx`, `src/config/reportWebVitals.ts`, `src/App.test.tsx`) which import uninstalled `chessboardjsx`/`web-vitals`/`@testing-library`. Live entry `main.tsx → App.tsx → ChessGame` is clean (`vite build` passes).
-- **Resolution recipe:** verify each file is unreachable from `main.tsx`, then delete the dead files (and their dead-only deps like `BoardImporter` if orphaned). `npm run build` must then pass. Replace the CRA test stub with real vitest tests (see B-17).
-
-### B-19 · chess_gpt_arena/api · NanoGPTEngine availability misreported
-- **Status:** OPEN · **Class:** code-fix
-- **Why blocked:** `NanoGPTEngine` never sets `self.available`; `EngineFactory._test_engine_availability` reads it via getattr → nanogpt reports available even with no checkpoint.
-- **Resolution recipe:** set `self.available` based on real checkpoint load; cover with a unit test.
-
----
-
-## Test-infra blockers
-
-### B-06 · chess_gpt_eval · zero tests · **Status:** OPEN · **Class:** tests — resolved by TDD wave
-### B-17 · chess_gpt_arena/web · no test runner installed
-- **Status:** OPEN · **Class:** tests
-- **Resolution recipe:** add `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom` to devDeps; add `test` script + vitest config (jsdom env); write real tests; delete the CRA stub.
-
----
-
-## Artifact blockers (real model/data/binary — mock or skip in tests, resolve in a later wave)
-
-### B-02 · train_chessgpt · training dataset (train.bin/val.bin) absent
-- **Status:** OPEN · **Class:** artifact · **Can mock:** yes (tiny synthetic uint8 [0,32) + meta.pkl)
-- **Resolution recipe (real):** `.venv/bin/python data/hf_dataset_lichess/prepare.py` (HF `adamkarvonen/chess_games`, multi-GB). **Mock:** generate tiny train.bin/val.bin in a tmp fixture; copy `data/hf_dataset_stockfish/meta.pkl`.
-
-### B-03 · train_chessgpt · transformers>=2.4 vs torch 2.1 → GPT-2 `from_pretrained` path broken
-- **Status:** OPEN · **Class:** dep-pin/artifact · **Can mock:** yes (chess-from-scratch path is fine; skip GPT-2 init)
-- **Resolution recipe:** either pin transformers to a torch-2.1-compatible 4.x (matching interp's 4.39.3) or skip `init_from=gpt2*` tests. Only the GPT-2 transfer path is affected.
-
-### B-12 · chess_llm_interpretability · 5 tests need model checkpoint + data CSVs + probes
-- **Status:** OPEN · **Class:** artifact · **Can mock:** yes (skip with reason)
-- **Why blocked:** test_caa + 2 train tests need `data/lichess_train.csv`; test_board_interventions needs `linear_probes/saved_probes/tf_lens_lichess_8layers_..._layer_5.pth`; train tests need `models/tf_lens_lichess_8layers_ckpt_no_optimizer.pth`; cross-entropy test needs pre-trained probe .pth.
-- **Resolution recipe (real):** `.venv/bin/python model_setup.py` + `download_games_data.py` (needs HF_TOKEN). **Mock:** `pytest.mark.skipif(not path.exists())` with clear reason + add new pure-function unit tests for real coverage.
+### B-15 · chess_gpt_arena/api · Stockfish binary absent
+- **Mock in place:** engine mocked; `initialize()` test skipif(no binary).
+- **Resolution recipe:** `brew install stockfish`; un-skip the binary test; assert `/api/eval` returns a real centipawn/mate score.
 
 ### B-14 · chess_gpt_arena/api · NanoGPT checkpoint (.pt) absent
-- **Status:** OPEN · **Class:** artifact · **Can mock:** yes
-- **Resolution recipe (real):** set HF_TOKEN, `.venv/bin/python models/download_checkpoint.py`. **Mock:** patch the model load / use a tiny in-memory GPT for the move test.
+- **Mock in place:** model load stubbed; deterministic legal move returned.
+- **Resolution recipe (real):** check if HF repo `jd0g/chess-gpt` is public; if so `models/download_checkpoint.py` a small variant (e.g. small-8 ~100MB) → real e2e nanogpt move test. If private → needs B-20 (HF_TOKEN).
 
-### B-07 · chess_gpt_eval · no game/analysis data (data/ empty) · **Status:** OPEN · artifact · mock: yes (synthetic PGN/Board fixtures)
-### B-09 · chess_gpt_eval · nanogpt play path needs torch+tiktoken+ckpt+GPU + import side effects · **Status:** OPEN · artifact · mock: yes (skip/mocked)
+### B-12 · chess_llm_interpretability · 5 tests need model + data CSVs + probes
+- **Mock in place:** `skipif(path missing)` on the 5 artifact tests; pure-fn tests added.
+- **Resolution recipe (real):** if HF repos public, `model_setup.py` + `download_games_data.py` fetch the 8-layer lichess model, `data/lichess_train.csv`, and the layer-5 probe → un-skip. Else needs B-20.
+
+### B-02 · train_chessgpt · training dataset absent
+- **Mock in place:** tiny synthetic uint8 dataset fixture drives a 2-iter CPU smoke-train.
+- **Resolution recipe (real):** `data/hf_dataset_lichess/prepare.py` (HF `adamkarvonen/chess_games`, ~6GB). *Real full training is out of scope (no GPU); synthetic fixture is the correct verification mock.*
+
+### B-03 · train_chessgpt · transformers≥2.4 vs torch 2.1 → GPT-2 `from_pretrained` broken
+- **Mock in place:** GPT-2 transfer path skipped (chess-from-scratch unaffected).
+- **Resolution recipe:** pin a torch-2.1-compatible transformers 4.x to enable `init_from=gpt2*`. Low priority (transfer path is not core).
+
+### B-07 · chess_gpt_eval · no game/analysis data — **Mock:** synthetic PGN/Board fixtures (appropriate; no real-data need for verification).
+### B-09 · chess_gpt_eval · nanogpt play path (torch+tiktoken+ckpt+GPU+import side effects) — **Mock:** skipped with reason; module intentionally not imported.
+
+### B-16 · chess_gpt_arena/api · frontier engines (live API calls)
+- **Mock in place:** all 4 SDKs mocked; request-shape + parsing asserted without network.
+- **Resolution recipe (real):** owner provides OPENAI/ANTHROPIC/GOOGLE/DEEPSEEK keys in `api/.env`. **Cannot self-resolve — permanent mock until owner supplies keys.**
 
 ---
 
-## Binary blockers
+## OPEN
 
-### B-08 · chess_gpt_eval · Stockfish binary absent · **Status:** OPEN · binary · mock: yes
-### B-15 · chess_gpt_arena/api · Stockfish binary absent · **Status:** OPEN · binary · mock: yes
-- **Resolution recipe (real):** `brew install stockfish`; set `STOCKFISH_PATH`. **Mock:** patch the engine wrapper / skip `/api/eval` live test.
-
----
-
-## Secret blockers (need the project owner's keys — cannot self-resolve)
-
-### B-16 · chess_gpt_arena/api · frontier engine tests would make live API calls
-- **Status:** OPEN · **Class:** secret · **Can mock:** yes (mock the SDK clients)
-- **Resolution recipe (real):** owner provides OPENAI/ANTHROPIC/GOOGLE/DEEPSEEK keys in `api/.env`. **Mock:** patch each engine's SDK call; assert request shape + parsing without network.
-
-### B-20 · multiple · HF_TOKEN needed for model/data downloads
-- **Status:** OPEN · **Class:** secret
-- **Resolution recipe:** owner provides HF_TOKEN (huggingface.co/settings/tokens) in each repo's `.env`. Gates B-02/B-12/B-14 real-artifact resolution.
+### B-20 · multiple · HF_TOKEN for model/data downloads
+- **Status:** OPEN · gates the *real* resolution of B-14/B-12 (and full B-02) **iff** the HF repos are private.
+- **Next action (Phase 4):** check repo visibility for `jd0g/chess-gpt` + `adamkarvonen/chess_games`. If public → no token needed, resolve B-14/B-12 directly. If private → owner must supply HF_TOKEN.

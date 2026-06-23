@@ -49,3 +49,23 @@ evidence (test output), new blockers/backlog items, and what's next.
 **Output:** `BLOCKERS.md` (20 blockers, classified) + `BACKLOG.md` (11 deferred refactors) populated.
 
 **Next:** Phase 3 — parallel TDD-authoring wave (1 agent/repo): persist pins, write unit→integration→smoke tests to GREEN, surgical fixes, mock/skip blocked paths, commit per submodule.
+
+---
+
+## Sprint 2 — TDD authoring wave (2026-06-23)
+
+**Goal:** every repo to a green test suite; persist pins; surgical fixes; mock/skip blocked paths.
+
+**Done (5 parallel agents, ~12 min, each committed in its own submodule):**
+- **api** — 65✓/1s. Pinned httpx; fixed nanogpt availability bug (B-19); 12 test files (per-engine mocked unit tests, FastAPI TestClient integration).
+- **web** — 58✓ + `npm run build` green. Added vitest/testing-library; deleted dead CRA tree (B-18); store + services + component tests.
+- **eval** — 55✓/1s. Added psutil; pure-logic + mocked-engine tests; nanogpt path skipped.
+- **interp** — 27✓/5s. Pinned transformers/setuptools; 5 artifact tests skipif'd with recipes; new pure-fn tests for chess_utils/othello_utils.
+- **train** — 32✓/1s. Created requirements.txt (numpy<2); fixed config drift (B-04); model.py unit tests + synthetic-data subprocess smoke-train (B-02 mock).
+
+**Independently re-verified by orchestrator:** 237 passing, 8 skipped, 0 failing across all suites; git hygiene clean (no venv/node_modules/binaries committed; interp .pt/.pth are pre-existing).
+
+**Resolved:** B-01,04,05,06,10,11,13,17,18,19. **Mocked:** B-02,03,07,08,09,12,14,15,16. **Open:** B-20.
+**New backlog:** TB-EVAL-1 (high — PovScore crash on real engine, blocks B-08), TB-API-1/2, + cleanups.
+
+**Next:** Phase 4 — blocker-resolution wave. (1) install Stockfish + fix TB-EVAL-1 → un-mock B-08/B-15; (2) check HF repo visibility → if public, download small artifacts to resolve B-14/B-12 with real e2e; (3) surface secret-gated blockers (B-16, B-20-if-private) to owner.

@@ -62,3 +62,27 @@ Promote into a sprint once everything is green.
 - **Type:** refactor · **Risk:** med
 - **Observation:** all business logic in `store/gameStore.ts` (~620 lines); a second dead app tree (`components/App.tsx`) coexists; `apiService.ts` hardcodes `http://localhost:8000`; stray `console.log` on every render.
 - **Proposed:** extract pure move/eval logic from the store into testable modules; use `import.meta.env` for the API base; remove the dead tree (done as B-18) + the console.log.
+
+---
+
+## Sprint 2 additions (surfaced by the TDD wave — characterized by tests)
+
+### TB-EVAL-1 · chess_gpt_eval · `_score_to_centipawns` crashes on a real Stockfish engine ⚠️
+- **Type:** bug · **Risk:** high · **Phase-4 prerequisite for B-08**
+- **Observation:** in `analyze_game`, `_score_to_centipawns` receives a `chess.engine.PovScore` (not an int) → latent crash the moment a real engine is attached. Mocks hid it.
+- **Proposed:** call `.white().score(mate_score=...)` / handle PovScore before un-skipping the real-engine test.
+
+### TB-API-1 · chess_gpt_arena/api · AnthropicEngine silently returns a fallback legal move
+- **Type:** bug-risk · **Risk:** med
+- **Observation:** unlike the other engines (which reprompt/raise on an unparseable response), `anthropic_engine._extract_move` returns `legal_moves[0]` — masking model failure with a possibly-bad move. Characterized by a test.
+- **Proposed:** align with the reprompt-loop behavior of the other engines.
+
+### TB-API-2 · chess_gpt_arena/api · global exception handler returns HTTPException instead of a Response
+- **Type:** bug-risk · **Risk:** low
+- **Observation:** `@app.exception_handler(Exception)` returns `HTTPException(...)`; Starlette expects a `Response` → may not serialize as intended. Not hit by current tests.
+
+### TB-MISC · assorted low-risk cleanups
+- **api:** dead UCI `from_uci` fallback branch (duplicated across base/gemini/deepseek); add `pytest-asyncio` for idiomatic async tests (currently `asyncio.run` helper).
+- **web:** stale `react-app-env.d.ts` CRA ref; dead `components/AnalysisPanel.tsx`; `src/server/ChessAPIServer.ts` partly dead (investigate); `tsc` build type-checks test files; chess.js dynamic+static import bundle warning; 9 npm-audit vulns from test devDeps.
+- **interp:** `chess_utils.py` god-file (~760 lines); hardcoded relative artifact paths (cwd-bound); bare `except:` in `create_state_stack`; `othello_utils` imports `datasets` at module load.
+- **train:** `train.py` not importable (side effects — see T-01); dead `upload_checkpoint.py` ref in `run_docker.sh`; `hf_dataset_lichess` dir missing `meta.pkl`; `train.py` default dtype unsafe on CPU.
