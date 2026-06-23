@@ -6,6 +6,18 @@ Promote into a sprint once everything is green.
 **Type:** refactor · test-gap · docs · design-debt · perf
 **Risk if deferred:** low · med · high
 
+## Sprint 4 status (opportunistic-hardening wave)
+
+**Done & committed (test-covered, no regression):** TB-EVAL-1, TB-API-2, T-01 (train.py `main()` guard),
+T-03 (run_docker/docs refs), T-07 (eval dep caps), T-11 (web env-var + console.log + dead file + `getGameResult` extract),
+plus api dead-`replicate` removal + DeepSeek dedup, interp bare-except + lazy import.
+
+**Newly found (not yet actioned):**
+- **TB-API-3 · api · OpenAI dead-code latent bug** — `OpenAIEngine._extract_move_and_thoughts_o1/_json` call `self._extract_and_validate_move` (no such method → `AttributeError`). Currently dead (not called from `get_move`), harmless at runtime; fix or delete in a follow-up. Risk: low.
+- **web · ChessAPIServer.ts** is live (used by CommentaryBox), but likely has partially-dead exports — investigate. Risk: low.
+
+**Still deferred — each needs a dedicated "characterization-tests-first" sprint** (refactoring untested code blind risks "as originally intended"): T-02, T-04, T-05, T-06, T-08, T-10 (main.py split), gemini prompt/parse consolidation.
+
 ---
 
 ### T-01 · train_chessgpt · import-time side effects in train/sample/bench

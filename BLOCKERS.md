@@ -14,7 +14,7 @@ Atomic, independently-resolvable blockers. Workflow agents consume this in batch
 | **MOCKED — low priority** | B-03 |
 | **OPEN — owner action required** | B-20 |
 
-**Test baseline (independently re-verified):** api 66✓/0s · web 58✓ (+build) · eval 60✓/1s · interp 27✓/5s · train 32✓/1s → **243 passing, 6 skipped, 0 failing.**
+**Test baseline (independently re-verified, after Sprint 4 hardening):** api 68✓/0s · web 65✓ (+build) · eval 60✓/1s · interp 29✓/5s · train 38✓/1s → **260 passing, 6 skipped, 0 failing.**
 
 **Sprint 3 done:** installed Stockfish 18 (`/opt/homebrew/bin/stockfish`); fixed TB-EVAL-1 (PovScore crash); B-08 + B-15 now verified against the REAL engine.
 

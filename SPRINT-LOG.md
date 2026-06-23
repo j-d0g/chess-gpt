@@ -87,3 +87,22 @@ evidence (test output), new blockers/backlog items, and what's next.
 **Remaining blockers are ALL owner-gated** (HF_TOKEN for B-14/B-12/B-20; frontier API keys for B-16) or out-of-scope-by-design (full 6GB training data B-02, GPT-2 transfer B-03). These are correctly mocked/skipped with recipes.
 
 **Next:** await owner secrets to flip B-12/B-14/B-16 from MOCKED→real. Otherwise the sweep is complete: every component is runnable and verified by tests. Future sprint: promote BACKLOG opportunistic refactors.
+
+---
+
+## Sprint 4 — Opportunistic hardening wave (2026-06-23)
+
+**Goal:** fix the genuine bugs the sweep surfaced + safe, test-covered deep-module refactors, with a hard no-regression rule.
+
+**Done (5 parallel agents, each committed in its submodule):**
+- **api 66→68** — fixed TB-API-2 (global exception handler returned an HTTPException, not a Response → empty 500 body; now JSONResponse); removed dead `replicate` engine branch; consolidated DeepSeek prompt/parse into the base helper (−75 dup lines).
+- **web 58→65** — `apiService` now reads `VITE_API_BASE_URL` (env-driven, localhost fallback); removed render-time `console.log`; deleted dead `AnalysisPanel.tsx`; repurposed stale CRA env typings for Vite; extracted pure `getGameResult` helper + 5 tests.
+- **eval 60→60** — capped deps to the code's era (`pandas<3`, `numpy<2`); conservatively deferred the untested ~900-line god-script refactors (need characterization tests first).
+- **interp 27→29** — narrowed a bare `except:` in `create_state_stack`; lazy-imported `datasets` in othello_utils.
+- **train 32→38** — wrapped `train.py` side effects in `main()` + importability tests (T-01); fixed dead `run_docker.sh`/docs refs (T-03).
+
+**Independently re-verified:** api 68, eval 60/1s, interp 29/5s, train 38/1s, web 65 + build green → **260 passing, 6 skipped, 0 failing** (up from 243; zero regressions).
+
+**New findings → backlog:** latent dead-code bug in `OpenAIEngine` (`self._extract_and_validate_move` misnamed); gemini prompt/parse intentionally diverges (consolidation would change model-facing text — deferred); `ChessAPIServer.ts` is live via CommentaryBox (not dead).
+
+**State:** the sweep + safe hardening are complete. Remaining work is (a) owner-secret-gated (HF token, API keys), (b) high-risk god-file decompositions that each need a dedicated characterization-test-first sprint (documented in BACKLOG).
